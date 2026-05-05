@@ -1,0 +1,894 @@
+/*
+  ============================================================
+  Proiect 11 – Aplicație Meteo Smart
+  Echipă: Crenganiș Andreea-Bianca, Istratuc Iraida
+  Facultatea de Economie și Administrarea Afacerilor, UAIC Iași
+  ------------------------------------------------------------
+  Contribuții CSS:
+    Crenganiș Andreea-Bianca:
+      - Stilizarea hărții Leaflet (.map-card, .main-map-container, .map-footer)
+      - Variabile de culoare și temă (root + dark mode)
+      - Layout general (.app-layout, .left-panel)
+    Istratuc Iraida:
+      - Header, footer, butoane, câmp de căutare
+      - Card vreme curentă, detalii meteo, recomandare
+      - Chip-uri, carduri recente/favorite, prognoză 5 zile
+      - Animații, responsive design (media queries)
+      - Badge UV, mesaj eroare, buton favorite
+  ============================================================
+*/
+
+/* ---------- Variabile pentru tema Light – Crenganiș Andreea-Bianca ---------- */
+:root {
+  --bg: #f0f4fb;
+  --surface: #ffffff;
+  --surface2: #f5f8ff;
+  --bg3: #e8edf7;
+  --border: #dde4f0;
+
+  --text: #0f172a;
+  --text2: #4b5671;
+  --text3: #8a93a8;
+
+  --accent: #2563eb;
+  --accent2: #1d4ed8;
+  --accent-light: #dbeafe;
+
+  --yellow: #eab308;
+  --red: #dc2626;
+
+  --shadow: 0 2px 16px rgba(37, 99, 235, 0.08);
+  --shadow-lg: 0 8px 32px rgba(37, 99, 235, 0.13);
+
+  --radius: 16px;
+  --radius-sm: 10px;
+
+  --t: 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ---------- Variabile pentru Dark Mode – Crenganiș Andreea-Bianca ---------- */
+body.dark {
+  --bg: #0d1117;
+  --surface: #1c2333;
+  --surface2: #222c3d;
+  --bg3: #1c2333;
+  --border: #2d3952;
+
+  --text: #e8edf7;
+  --text2: #8fa3c8;
+  --text3: #4b5e80;
+
+  --accent: #3b82f6;
+  --accent2: #2563eb;
+  --accent-light: #1e3a8a33;
+
+  --yellow: #facc15;
+
+  --shadow: 0 2px 16px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.5);
+}
+
+/* ---------- Reset general – Istratuc Iraida ---------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-size: 15px;
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: "DM Sans", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  transition:
+    background var(--t),
+    color var(--t);
+}
+
+/* ============================================================
+   HEADER
+   Bara de sus: logo aplicație + buton dark mode
+   Autor: Istratuc Iraida
+   ============================================================ */
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.85rem 2rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 200;
+  box-shadow: var(--shadow);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: "Nunito", sans-serif;
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--accent);
+}
+
+.brand-icon {
+  font-size: 1.4rem;
+}
+
+/* Buton dark mode – toggle între light și dark – Istratuc Iraida */
+.dark-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 1rem;
+  border-radius: 30px;
+  border: none;
+  background: var(--accent);
+  color: #fff;
+  font-family: "DM Sans", sans-serif;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background var(--t),
+    transform var(--t);
+}
+
+.dark-toggle:hover {
+  background: var(--accent2);
+  transform: scale(1.04);
+}
+
+/* ============================================================
+   LAYOUT PRINCIPAL
+   Împarte aplicația în panou stânga și panou dreapta
+   Autor: Crenganiș Andreea-Bianca
+   ============================================================ */
+
+.app-layout {
+  display: flex;
+  gap: 1.5rem;
+  padding: 1.5rem 2rem;
+  flex: 1;
+  align-items: flex-start;
+  max-width: 1200px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+/* ---------- Panou stânga – Crenganiș Andreea-Bianca ---------- */
+.left-panel {
+  flex: 1.2;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+/* ---------- Titlu aplicație – Istratuc Iraida ---------- */
+.app-title {
+  font-family: "Nunito", sans-serif;
+  font-size: 2.6rem;
+  font-weight: 900;
+  color: var(--text);
+  line-height: 1.1;
+  letter-spacing: -1px;
+}
+
+.app-subtitle {
+  color: var(--text2);
+  font-size: 0.95rem;
+  margin-top: 0.35rem;
+  line-height: 1.5;
+}
+
+/* ============================================================
+   CARDURI: ultimele căutări + favorite
+   Autor: Istratuc Iraida
+   ============================================================ */
+
+.cards-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.info-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem 1.1rem;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  transition: box-shadow var(--t);
+}
+
+.info-card:hover {
+  box-shadow: var(--shadow-lg);
+}
+
+.card-header,
+.section-header,
+.map-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.card-icon {
+  font-size: 1.1rem;
+}
+
+.card-title {
+  font-family: "Nunito", sans-serif;
+  font-weight: 800;
+  font-size: 0.95rem;
+  color: var(--text);
+}
+
+/* ---------- Chip-uri pentru orașe – Istratuc Iraida ---------- */
+.chips-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  min-height: 28px;
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 30px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text2);
+  cursor: pointer;
+  transition:
+    background var(--t),
+    color var(--t),
+    transform var(--t);
+}
+
+.chip:hover {
+  background: var(--accent-light);
+  color: var(--accent);
+  transform: scale(1.04);
+}
+
+/* Linkuri din carduri: șterge istoric / gestionează favorite – Istratuc Iraida */
+.card-link {
+  font-size: 0.83rem;
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: none;
+  transition: opacity var(--t);
+}
+
+.card-link:hover {
+  opacity: 0.7;
+}
+
+/* ============================================================
+   PROGNOZĂ PE 5 ZILE
+   Autor: Istratuc Iraida
+   ============================================================ */
+
+.forecast-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem 1.1rem;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.forecast-row {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding-bottom: 0.3rem;
+}
+
+.forecast-row::-webkit-scrollbar {
+  height: 4px;
+}
+
+.forecast-row::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 4px;
+}
+
+.forecast-loading {
+  color: var(--text3);
+  font-size: 0.9rem;
+  padding: 0.5rem 0;
+}
+
+.forecast-day {
+  flex: 1;
+  min-width: 90px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.7rem 0.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  cursor: default;
+  transition:
+    box-shadow var(--t),
+    transform var(--t);
+}
+
+.forecast-day:hover {
+  box-shadow: var(--shadow-lg);
+  transform: translateY(-2px);
+}
+
+/* Ziua curentă evidențiată cu accent – Istratuc Iraida */
+.forecast-day.today {
+  border-color: var(--accent);
+  background: var(--accent-light);
+}
+
+.fd-day {
+  font-weight: 800;
+  font-size: 0.85rem;
+  color: var(--text);
+  font-family: "Nunito", sans-serif;
+}
+
+.fd-date {
+  font-size: 0.73rem;
+  color: var(--text3);
+}
+
+.fd-icon {
+  font-size: 1.9rem;
+}
+
+.fd-temps {
+  display: flex;
+  gap: 0.4rem;
+  align-items: baseline;
+}
+
+.fd-max {
+  font-weight: 800;
+  font-size: 1.05rem;
+  color: var(--text);
+}
+
+.fd-min {
+  font-size: 0.85rem;
+  color: var(--text3);
+}
+
+.fd-desc {
+  font-size: 0.73rem;
+  color: var(--text2);
+  text-align: center;
+}
+
+.fd-precip {
+  font-size: 0.72rem;
+  color: #3b82f6;
+  font-weight: 600;
+}
+
+/* ============================================================
+   HARTĂ LOCALIZARE
+   Harta este afișată prin Leaflet în div-ul #mainMap
+   Autor: Crenganiș Andreea-Bianca
+   ============================================================ */
+
+.map-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+
+.map-header {
+  padding: 0.9rem 1.1rem 0.6rem;
+}
+
+/* Dimensiunea containerului hărții Leaflet – Crenganiș Andreea-Bianca */
+.main-map-container {
+  width: 100%;
+  height: 280px;
+}
+
+.main-map-container .leaflet-container {
+  font-family: "DM Sans", sans-serif;
+}
+
+/* Footer hartă: afișează orașul și coordonatele – Crenganiș Andreea-Bianca */
+.map-footer {
+  padding: 0.5rem 1.1rem;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  font-size: 0.8rem;
+  color: var(--text2);
+  border-top: 1px solid var(--border);
+  background: var(--surface2);
+}
+
+#mapCity {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.map-update {
+  color: var(--text3);
+}
+
+/* ============================================================
+   PANOU DREAPTA
+   Conține căutare, vreme curentă, detalii și recomandare
+   Autor: Istratuc Iraida
+   ============================================================ */
+
+.right-panel {
+  width: 340px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  align-self: flex-start;
+  position: sticky;
+  top: 76px;
+}
+
+/* ---------- Căutare – Crenganiș Andreea-Bianca ---------- */
+.search-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.search-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.search-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.search-input {
+  flex: 1;
+  padding: 0.6rem 0.85rem;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-family: "DM Sans", sans-serif;
+  font-size: 0.92rem;
+  outline: none;
+  transition:
+    border-color var(--t),
+    box-shadow var(--t);
+}
+
+.search-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-light);
+}
+
+/* Butoane căutare și geolocalizare – Crenganiș Andreea-Bianca */
+.search-btn,
+.location-btn {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-family: "DM Sans", sans-serif;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background var(--t),
+    transform var(--t);
+}
+
+.search-btn {
+  padding: 0.6rem 1rem;
+  font-size: 0.88rem;
+}
+
+.location-btn {
+  width: 100%;
+  padding: 0.65rem;
+  font-size: 0.9rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.search-btn:hover,
+.location-btn:hover {
+  background: var(--accent2);
+  transform: scale(1.02);
+}
+
+/* ============================================================
+   CARD VREME CURENTĂ
+   Autor: Istratuc Iraida
+   ============================================================ */
+
+.current-weather {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem 1.1rem 0.8rem;
+  box-shadow: var(--shadow);
+}
+
+.cw-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.cw-location {
+  font-family: "Nunito", sans-serif;
+  font-weight: 900;
+  font-size: 1.15rem;
+  color: var(--text);
+}
+
+.cw-icon {
+  font-size: 3rem;
+  line-height: 1;
+}
+
+.cw-desc {
+  font-size: 0.9rem;
+  color: var(--text2);
+  margin: 0.2rem 0;
+  font-weight: 600;
+}
+
+/* Temperatura mare afișată în Celsius și Fahrenheit – Istratuc Iraida */
+.cw-temp {
+  font-family: "Nunito", sans-serif;
+  font-weight: 900;
+  font-size: 2.1rem;
+  color: var(--text);
+  letter-spacing: -1px;
+}
+
+/* ============================================================
+   DETALII METEO
+   Autor: Istratuc Iraida
+   ============================================================ */
+
+.details-grid {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.75rem;
+  box-shadow: var(--shadow);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.detail-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: var(--surface2);
+  border-radius: var(--radius-sm);
+  padding: 0.55rem 0.65rem;
+  transition: background var(--t);
+}
+
+.detail-item:hover {
+  background: var(--accent-light);
+}
+
+/* Elementul "Se simte ca" ocupă toată lățimea grilei – Istratuc Iraida */
+.detail-item.wide {
+  grid-column: 1 / -1;
+}
+
+.detail-icon {
+  font-size: 1.2rem;
+}
+
+.detail-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.detail-label {
+  font-size: 0.72rem;
+  color: var(--text3);
+  font-weight: 600;
+}
+
+.detail-value {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--text);
+  font-family: "Nunito", sans-serif;
+}
+
+/* Badge colorat pentru nivelul indicelui UV – Crenganiș Andreea-Bianca */
+.uv-badge {
+  font-size: 0.7rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 10px;
+  font-weight: 700;
+  margin-left: 0.3rem;
+}
+
+.uv-low {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.uv-mod {
+  background: #fef9c3;
+  color: #854d0e;
+}
+
+.uv-high {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+/* ============================================================
+   RECOMANDARE METEO
+   Autor: Istratuc Iraida
+   ============================================================ */
+
+.recommendation {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.85rem 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  box-shadow: var(--shadow);
+}
+
+.rec-icon {
+  font-size: 1.8rem;
+}
+
+.rec-text {
+  font-size: 0.87rem;
+  color: var(--text2);
+  line-height: 1.5;
+}
+
+/* ============================================================
+   BUTON FAVORITE
+   Autor: Istratuc Iraida
+   ============================================================ */
+
+.fav-btn {
+  width: 100%;
+  padding: 0.75rem;
+  background: var(--yellow);
+  color: #1a1200;
+  border: none;
+  border-radius: var(--radius);
+  font-weight: 800;
+  font-family: "Nunito", sans-serif;
+  font-size: 0.95rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  box-shadow: 0 2px 12px rgba(234, 179, 8, 0.25);
+  transition:
+    background var(--t),
+    transform var(--t),
+    box-shadow var(--t);
+}
+
+.fav-btn:hover {
+  background: #ca8a04;
+  transform: scale(1.02);
+  box-shadow: 0 4px 20px rgba(234, 179, 8, 0.4);
+}
+
+/* Starea "adăugat" – butonul devine verde temporar – Istratuc Iraida */
+.fav-btn.added {
+  background: #4ade80;
+  color: #14532d;
+}
+
+/* ============================================================
+   DETALII SUPLIMENTARE
+   Autor: Istratuc Iraida
+   ============================================================ */
+
+.extra-details {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.9rem 1rem;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.extra-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.extra-row:last-child {
+  border-bottom: none;
+}
+
+.extra-icon {
+  font-size: 1.1rem;
+}
+
+.extra-label {
+  flex: 1;
+  font-size: 0.85rem;
+  color: var(--text2);
+}
+
+.extra-value {
+  font-weight: 800;
+  font-size: 0.9rem;
+  color: var(--text);
+  font-family: "Nunito", sans-serif;
+}
+
+/* ============================================================
+   MESAJ DE EROARE
+   Apare animat când există o eroare de căutare
+   Autor: Istratuc Iraida
+   ============================================================ */
+
+.error-msg {
+  color: var(--red);
+  font-size: 0.87rem;
+  font-weight: 600;
+  background: #fee2e2;
+  border-radius: var(--radius-sm);
+  padding: 0;
+  max-height: 0;
+  overflow: hidden;
+  transition:
+    max-height var(--t),
+    padding var(--t);
+}
+
+.error-msg.visible {
+  padding: 0.65rem 0.9rem;
+  max-height: 80px;
+}
+
+body.dark .error-msg {
+  background: #3f0f0f;
+  color: #fca5a5;
+}
+
+/* ============================================================
+   FOOTER
+   Autor: Istratuc Iraida
+   ============================================================ */
+
+.app-footer {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  padding: 0.7rem 2rem;
+  font-size: 0.78rem;
+  color: var(--text3);
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
+/* ============================================================
+   ANIMAȚII
+   Autor: Istratuc Iraida
+   ============================================================ */
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Animație aplicată cardului de vreme și detalii la fiecare căutare nouă */
+.animate-in {
+  animation: fadeUp 0.4s ease both;
+}
+
+/* ============================================================
+   RESPONSIVE DESIGN
+   Autor: Istratuc Iraida
+   ============================================================ */
+
+/* Tabletă și telefon: layout vertical, panoul dreapta devine primul */
+@media (max-width: 900px) {
+  .app-layout {
+    flex-direction: column-reverse;
+    padding: 1rem;
+  }
+
+  .right-panel {
+    width: 100%;
+    position: static;
+    max-height: none;
+  }
+
+  .cards-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Telefon mic: ajustări suplimentare de spațiere și layout */
+@media (max-width: 600px) {
+  .app-header {
+    padding: 0.7rem 1rem;
+  }
+
+  .app-title {
+    font-size: 1.9rem;
+  }
+
+  .search-row {
+    flex-direction: column;
+  }
+
+  .map-footer {
+    flex-direction: column;
+  }
+}

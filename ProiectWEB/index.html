@@ -1,0 +1,299 @@
+<!doctype html>
+<!--
+  ============================================================
+  Proiect 11 – Aplicație Meteo Smart
+  Echipă: Crenganiș Andreea-Bianca, Istratuc Iraida
+  Facultatea de Economie și Administrarea Afacerilor, UAIC Iași
+  Tehnologii: HTML5, CSS3, JavaScript ES6+, Leaflet.js
+  Date furnizate de: OpenWeatherMap API
+  ------------------------------------------------------------
+  Contribuții HTML:
+    Crenganiș Andreea-Bianca:
+      - Structura generală a paginii (head, layout, footer)
+      - Integrarea librăriilor externe (Leaflet, Google Fonts)
+      - Secțiunea hartă (#mainMap, .map-card, .map-footer)
+      - Legătura cu script.js
+    Istratuc Iraida:
+      - Panoul dreapta: căutare, vreme curentă, detalii meteo
+      - Secțiunile: recomandare, favorite, detalii suplimentare
+      - Cardurile: ultimele căutări, orașe favorite
+      - Secțiunea prognoză pe 5 zile
+  ============================================================
+-->
+<html lang="ro">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Meteo Smart</title>
+    <!-- Foaia de stiluri principală – Istratuc Iraida -->
+    <link rel="stylesheet" href="style.css" />
+    <!-- Google Fonts: Nunito (titluri) + DM Sans (corp text) – Istratuc Iraida -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=DM+Sans:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <!-- Leaflet CSS – necesară pentru afișarea hărții – Crenganiș Andreea-Bianca -->
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+    <!-- Leaflet JS – biblioteca pentru hartă interactivă – Crenganiș Andreea-Bianca -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  </head>
+
+  <body>
+    <!-- HEADER: bara de sus cu logo și buton dark mode – Istratuc Iraida -->
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-icon">⛅</span>
+        <span class="brand-name">Aplicație Meteo</span>
+      </div>
+      <!-- Buton dark/light mode, controlat din script.js – Istratuc Iraida -->
+      <button class="dark-toggle" id="darkToggle">
+        <span class="toggle-icon">🌙</span>
+        <span class="toggle-label">Dark mode</span>
+      </button>
+    </header>
+
+    <!-- Layout principal: panou stânga + panou dreapta – Crenganiș Andreea-Bianca -->
+    <div class="app-layout">
+
+      <!-- ========== Panou stânga ========== -->
+      <!-- Conține: titlu, carduri recente/favorite, prognoză, hartă -->
+      <!-- Autor: Crenganiș Andreea-Bianca, Istratuc Iraida -->
+      <main class="left-panel">
+
+        <!-- Titlul și subtitlul aplicației – Istratuc Iraida -->
+        <div class="hero-section">
+          <h1 class="app-title">Meteo Smart</h1>
+          <p class="app-subtitle">
+            Află rapid vremea curentă, prognoza pe 5 zile și recomandări utile
+            pentru orașul ales.
+          </p>
+        </div>
+
+        <!-- Carduri: ultimele căutări + orașe favorite – Istratuc Iraida -->
+        <!-- Conținutul este generat dinamic din script.js (renderChips) -->
+        <div class="cards-row">
+          <div class="info-card">
+            <div class="card-header">
+              <span class="card-icon">🕐</span>
+              <span class="card-title">Ultimele căutări</span>
+            </div>
+            <!-- Chips-urile sunt generate dinamic – Istratuc Iraida -->
+            <div class="chips-grid" id="recentList"></div>
+            <a href="#" class="card-link" id="clearRecent">Șterge tot →</a>
+          </div>
+          <div class="info-card">
+            <div class="card-header">
+              <span class="card-icon">⭐</span>
+              <span class="card-title">Orașe favorite</span>
+            </div>
+            <!-- Chips-urile sunt generate dinamic – Istratuc Iraida -->
+            <div class="chips-grid" id="favList"></div>
+            <a href="#" class="card-link" id="manageFav"
+              >Gestionează favoritele →</a
+            >
+          </div>
+        </div>
+
+        <!-- Prognoză pe 5 zile – cardurile sunt generate dinamic din renderForecast() – Istratuc Iraida -->
+        <div class="forecast-section">
+          <div class="section-header">
+            <span class="card-icon">📅</span>
+            <span class="card-title">Prognoză pe 5 zile</span>
+          </div>
+          <div class="forecast-row" id="forecastRow">
+            <div class="forecast-loading">
+              Introdu un oraș pentru prognoză...
+            </div>
+          </div>
+        </div>
+
+        <!-- Harta Leaflet – inițializată și controlată din script.js – Crenganiș Andreea-Bianca -->
+        <div class="map-card">
+          <div class="map-header">
+            <div class="map-title-row">
+              <span class="card-icon">📍</span>
+              <span class="card-title" id="mainMapTitle">Localizare oraș</span>
+            </div>
+          </div>
+          <!-- Container-ul hărții Leaflet – Crenganiș Andreea-Bianca -->
+          <div id="mainMap" class="main-map-container"></div>
+          <!-- Footer hartă: afișează orașul și coordonatele – Crenganiș Andreea-Bianca -->
+          <div class="map-footer">
+            <span id="mapCity">—</span>
+            <span id="mapWindInfo">Poziția orașului pe hartă</span>
+            <span class="map-update" id="mapUpdate">—</span>
+          </div>
+        </div>
+      </main>
+
+      <!-- ========== Panou dreapta ========== -->
+      <!-- Conține: căutare, vreme curentă, detalii, recomandare, favorite -->
+      <!-- Autor: Istratuc Iraida -->
+      <aside class="right-panel">
+
+        <!-- Secțiunea de căutare – Crenganiș Andreea-Bianca -->
+        <div class="search-section">
+          <label class="search-label">Oraș</label>
+          <div class="search-row">
+            <input
+              type="text"
+              id="cityInput"
+              class="search-input"
+              placeholder="ex: Iași"
+            />
+            <button class="search-btn" id="searchBtn">Caută</button>
+          </div>
+          <!-- Buton geolocalizare GPS – Crenganiș Andreea-Bianca -->
+          <button class="location-btn" id="locationBtn">
+            📍 Folosește locația mea
+          </button>
+          <!-- Mesaj de eroare afișat dinamic din script.js – Istratuc Iraida -->
+          <div class="error-msg top-error" id="errorMsg"></div>
+        </div>
+
+        <!-- Card vreme curentă – actualizat dinamic din renderCurrentWeather() – Istratuc Iraida -->
+        <div class="current-weather" id="currentWeather">
+          <div class="cw-top">
+            <div class="cw-location" id="cwLocation">—</div>
+            <div class="cw-icon" id="cwIcon">🌤️</div>
+          </div>
+          <div class="cw-desc" id="cwDesc">Introdu un oraș</div>
+          <!-- Temperatura afișată în Celsius și Fahrenheit – Istratuc Iraida -->
+          <div class="cw-temp" id="cwTemp">—</div>
+        </div>
+
+        <!-- Grilă detalii meteo – actualizată dinamic din renderCurrentWeather() – Istratuc Iraida -->
+        <div class="details-grid" id="detailsGrid">
+          <!-- Umiditate -->
+          <div class="detail-item">
+            <span class="detail-icon">💧</span>
+            <div class="detail-info">
+              <div class="detail-label">Umiditate</div>
+              <div class="detail-value" id="dHumidity">—</div>
+            </div>
+          </div>
+          <!-- Viteza vântului (convertită din m/s în km/h în script.js) -->
+          <div class="detail-item">
+            <span class="detail-icon">💨</span>
+            <div class="detail-info">
+              <div class="detail-label">Vânt</div>
+              <div class="detail-value" id="dWind">—</div>
+            </div>
+          </div>
+          <!-- Direcția vântului (convertită din grade în puncte cardinale în script.js) – Crenganiș Andreea-Bianca -->
+          <div class="detail-item">
+            <span class="detail-icon">🧭</span>
+            <div class="detail-info">
+              <div class="detail-label">Direcție vânt</div>
+              <div class="detail-value" id="dWindDir">—</div>
+            </div>
+          </div>
+          <!-- Răsărit -->
+          <div class="detail-item">
+            <span class="detail-icon">🌅</span>
+            <div class="detail-info">
+              <div class="detail-label">Răsărit</div>
+              <div class="detail-value" id="dSunrise">—</div>
+            </div>
+          </div>
+          <!-- Apus -->
+          <div class="detail-item">
+            <span class="detail-icon">🌇</span>
+            <div class="detail-info">
+              <div class="detail-label">Apus</div>
+              <div class="detail-value" id="dSunset">—</div>
+            </div>
+          </div>
+          <!-- Presiune atmosferică -->
+          <div class="detail-item">
+            <span class="detail-icon">🔵</span>
+            <div class="detail-info">
+              <div class="detail-label">Presiune</div>
+              <div class="detail-value" id="dPressure">—</div>
+            </div>
+          </div>
+          <!-- Indice UV – obținut printr-un apel separat fetchUVI() – Crenganiș Andreea-Bianca -->
+          <div class="detail-item">
+            <span class="detail-icon">☀️</span>
+            <div class="detail-info">
+              <div class="detail-label">Indice UV</div>
+              <div class="detail-value" id="dUV">—</div>
+            </div>
+          </div>
+          <!-- Vizibilitate -->
+          <div class="detail-item">
+            <span class="detail-icon">👁️</span>
+            <div class="detail-info">
+              <div class="detail-label">Vizibilitate</div>
+              <div class="detail-value" id="dVisibility">—</div>
+            </div>
+          </div>
+          <!-- Temperatura resimțită (feels like) -->
+          <div class="detail-item wide">
+            <span class="detail-icon">🌡️</span>
+            <div class="detail-info">
+              <div class="detail-label">Se simte ca</div>
+              <div class="detail-value" id="dFeels">—</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recomandare meteo – generată dinamic din buildRecommendation() – Istratuc Iraida -->
+        <div class="recommendation">
+          <span class="rec-icon" id="recIcon">🧥</span>
+          <p class="rec-text" id="recText">
+            Caută un oraș pentru a vedea recomandări.
+          </p>
+        </div>
+
+        <!-- Buton adăugare la favorite – controlat din script.js – Istratuc Iraida -->
+        <button class="fav-btn" id="addFavBtn">
+          ⭐ Adaugă orașul la favorite
+        </button>
+
+        <!-- Detalii suplimentare: precipitații, rafale, punct de rouă, nori – Istratuc Iraida -->
+        <div class="extra-details">
+          <div class="section-header">
+            <span class="card-icon">📊</span>
+            <span class="card-title">Detalii suplimentare</span>
+          </div>
+          <div class="extra-row">
+            <span class="extra-icon">☂️</span>
+            <span class="extra-label">Probabilitate de precipitații</span>
+            <span class="extra-value" id="ePrecip">—</span>
+          </div>
+          <div class="extra-row">
+            <span class="extra-icon">💨</span>
+            <span class="extra-label">Viteză vânt (rafale)</span>
+            <span class="extra-value" id="eGust">—</span>
+          </div>
+          <div class="extra-row">
+            <span class="extra-icon">💧</span>
+            <span class="extra-label">Punct de rouă</span>
+            <span class="extra-value" id="eDew">—</span>
+          </div>
+          <div class="extra-row">
+            <span class="extra-icon">☁️</span>
+            <span class="extra-label">Acoperire nori</span>
+            <span class="extra-value" id="eClouds">—</span>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Footer: sursă date + oră actualizare – Istratuc Iraida -->
+    <!-- Ora este actualizată în timp real din updateFooterTime() în script.js -->
+    <footer class="app-footer">
+      <span>ℹ️ Datele sunt furnizate de OpenWeatherMap</span>
+      <span id="footerTime"></span>
+    </footer>
+
+    <!-- Script principal al aplicației – Crenganiș Andreea-Bianca, Istratuc Iraida -->
+    <script src="script.js"></script>
+  </body>
+</html>
